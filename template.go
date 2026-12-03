@@ -1,10 +1,8 @@
 package main
 
-import "fmt"
-
 func main() {
-	fmt.Println(part1(""))
-	fmt.Println(part2(""))
+	run(part1, "")
+	run(part2, "")
 }
 
 func part1(s string) int {

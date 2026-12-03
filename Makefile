@@ -1,7 +1,7 @@
-today ?= $(shell date +%d)
+day ?= $(shell date +%d)
 
 run:
-	go run $(today).go utils.go
+	go run $(day).go utils.go
 
 cp:
-	cp -n template.go $(today).go
+	cp -n template.go $(day).go

@@ -1,49 +1,59 @@
 package main
 
 import (
-	"fmt"
 	"strings"
 )
 
 var waypoint = "roygbv"
 
 func main() {
-	fmt.Println(part1("roygbv"))     // 11
-	fmt.Println(part1("vbgyor"))     // 30
-	fmt.Println(part1("vvvvvv"))     // 35
-	fmt.Println(part1(input))        // 3769
-	fmt.Println(part2("vrvbvg"))     // 33
-	fmt.Println(part2("groovyyoyo")) // 55
-	fmt.Println(part2(input))        // 6175
+	run(part1, "roygbv", 11)
+	run(part1, "vbgyor", 30)
+	run(part1, "vvvvvv", 35)
+	run(part1, input, 3769)
+	run(part2, "vrvbvg", 33)
+	run(part2, "groovyyoyo", 55)
+	run(part2, input, 6175)
+}
+
+func walk(at int, s string) (dist int, pos int) {
+	i := strings.Index(waypoint, s)
+
+	n := len(waypoint)
+	switch {
+	case i < at:
+		return n - at + i, i
+	case i > at:
+		return i - at, i
+	default:
+		return n, i
+	}
 }
 
 func part2(prog string) int {
-	wp := waypoint
 	c := make(map[string]int)
 	for i := range len(prog) {
 		s := string(prog[i])
 		c[s]++
 	}
+	var i int
 
 	var result int
 	for len(c) != 0 {
-		var best string
-		var dist int
-		wp += waypoint
+		var bestColor string
+		var bestDist, nextIndex int
 		for s := range c {
-			d := strings.Index(wp, s)
-			if d == 0 {
-				d += 6
-			}
-			if d > dist {
-				best = s
-				dist = d
+			d, j := walk(i, s)
+			if d > bestDist {
+				bestColor = s
+				bestDist = d
+				nextIndex = j
 			}
 		}
 		// At the same index, it makes a full circle.
-		result += dist + (c[best]-1)*6
-		delete(c, best)
-		wp = wp[dist:]
+		result += bestDist + (c[bestColor]-1)*len(waypoint)
+		delete(c, bestColor)
+		i = nextIndex
 	}
 	return result
 }
