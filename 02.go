@@ -41,11 +41,9 @@ func part2(prog string) int {
 				dist = d
 			}
 		}
-		c[best]--
-		if c[best] == 0 {
-			delete(c, best)
-		}
-		result += dist
+		// At the same index, it makes a full circle.
+		result += dist + (c[best]-1)*6
+		delete(c, best)
 		wp = wp[dist:]
 	}
 	return result
