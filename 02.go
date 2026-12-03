@@ -15,7 +15,6 @@ func main() {
 	fmt.Println(part2("vrvbvg"))     // 33
 	fmt.Println(part2("groovyyoyo")) // 55
 	fmt.Println(part2(input))        // 6175
-
 }
 
 func part2(prog string) int {
