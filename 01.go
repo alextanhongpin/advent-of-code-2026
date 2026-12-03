@@ -4,7 +4,7 @@ import (
 	_ "embed"
 
 	"cmp"
-	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -16,43 +16,46 @@ var a string
 var b string
 
 func main() {
-	fmt.Println(solve(a, false))
-	fmt.Println(solve(b, false))
-	fmt.Println(solve(a, true))
-	fmt.Println(solve(b, true))
+	run(part1, a, 186276)
+	run(part1, b, 36376469)
+	run(part2, a, 193050)
+	run(part2, b, 284762202)
 }
 
-func solve(input string, asc bool) int {
+func counter(input string) map[string]int {
 	input = strings.TrimSpace(input)
 	rows := strings.Split(input, "\n")
-	m := make(map[int]int)
+	m := make(map[string]int)
 	for _, row := range rows {
-		n := toInt(row)
-		m[n] += 1
+		m[row]++
 	}
-
-	var items []item
-	for k, v := range m {
-		items = append(items, item{
-			n:     k,
-			count: v,
-		})
-	}
-	slices.SortFunc(items, func(i, j item) int {
-		c := cmp.Compare(i.count, j.count)
-		if !asc {
-			c *= -1
-		}
-		return c
-	})
-	var count int = 1
-	for i := range 3 {
-		count *= items[i].n
-	}
-	return count
+	return m
 }
 
-type item struct {
-	n     int
-	count int
+func solve(asc bool) func(string) int {
+
+	return func(input string) int {
+		m := counter(input)
+		sortedKeys := slices.SortedFunc(maps.Keys(m), func(i, j string) int {
+			var mul = 1
+			if !asc {
+				mul = -1
+
+			}
+			return mul * cmp.Compare(m[i], m[j])
+		})
+		var result = 1
+		for _, k := range sortedKeys[:3] {
+			result *= toInt(k)
+		}
+		return result
+	}
+}
+
+func part1(input string) int {
+	return solve(false)(input)
+}
+
+func part2(input string) int {
+	return solve(true)(input)
 }
