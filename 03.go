@@ -46,9 +46,9 @@ func part1(s string) int {
 	for p := range grid {
 		x := p.x
 		y := p.y
-		for d := 1; d < maxX; d++ {
-			x1 := x + d
-			y1 := y + d
+		for d := 0; d < maxX-x; d++ {
+			x1 := x + d + 1
+			y1 := y + d + 1
 			if grid[point{x1, y}] && grid[point{x1, y1}] && grid[point{x, y1}] {
 				result++
 			}
@@ -74,16 +74,17 @@ func part2(s string) int {
 	for x := 0; x < maxX; x++ {
 		for y := 0; y < maxY; y++ {
 			p := point{x, y}
-			for d := 0; d < maxX; d++ {
+			for d := 0; d < maxX-x; d++ {
 				tl := p
 				tr := addPoint(p, point{x: d + 1})
 				bl := addPoint(p, point{y: d + 1})
 				br := addPoint(p, point{x: d + 1, y: d + 1})
+				// Found a square.
 				if grid[tl] && grid[tr] && grid[bl] && grid[br] {
 					result++
 				}
 
-				// Rotate:
+				// Rotate d times.
 				for dx := range d {
 					dx++
 					tl := addPoint(tl, point{x: dx})
