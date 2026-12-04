@@ -24,37 +24,33 @@ func part1(s string) int {
 	return res
 }
 
-func part2(s string) int {
-	return 0
-}
-
-func solve(s string) int {
-	for i := 1; i < len(s); i++ {
-		h := []rune(strings.Repeat("?", i))
-		var valid = true
-		for j := 0; j < len(s); j += i {
-			sub := []rune(s[j:min(j+i, len(s))])
-			for k := range len(sub) {
-				if h[k] == '?' {
-					h[k] = sub[k]
-				}
-				if h[k] == '?' || sub[k] == '?' {
-					continue
-				}
-				if h[k] != sub[k] {
-					valid = false
-					break
-				}
+func solve(input string) int {
+	s := []rune(input)
+	l := 1
+	var r []rune
+	for {
+		valid := true
+		r = []rune(strings.Repeat("?", l))
+		for i, c := range s {
+			// Use modulo to track cyclical positions.
+			j := i % l
+			if r[j] == '?' {
+				r[j] = c
 			}
-			if !valid {
+			if r[j] == '?' || c == '?' {
+				continue
+			}
+			if r[j] != c {
+				l++
+				valid = false
 				break
 			}
 		}
 		if valid {
-			return len(h)
+			break
 		}
 	}
-	return len(s)
+	return min(l, len(s))
 }
 
 var a = `rgbrgbrgbr
