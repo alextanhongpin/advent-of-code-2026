@@ -2,9 +2,9 @@ package main
 
 import (
 	_ "embed"
+	"fmt"
+	"math/rand"
 
-	"cmp"
-	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -17,7 +17,7 @@ var b string
 func main() {
 	run(part1, a, "6")
 	run(part1, b, "1631")
-	run(part2, a)
+	run(part2, b, "33,50")
 }
 
 func parse(input string) map[string][]string {
@@ -44,59 +44,161 @@ func unique(s []string) []string {
 	return slices.Compact(s)
 }
 
-func part1(s string) string {
-	m := parse(s)
-	d := int(math.Sqrt(float64(len(m))))
-	type item struct {
-		depth int
-		value string
-	}
-
-	var queue []item
-	for k, v := range m {
-		if len(v) == 2 {
-			queue = append(queue, item{
-				depth: 0,
-				value: k,
-			})
-		}
-	}
-	seen := make(map[string]bool)
-	result := make(map[string]int)
-	for len(queue) > 0 {
-		q := queue[0]
-		queue = queue[1:]
-		if q.depth == d-1 {
-			if len(m[q.value]) == 4 {
-				result[q.value]++
-			}
-		}
-		if seen[q.value] {
-			continue
-		}
-		seen[q.value] = true
-		for _, v := range m[q.value] {
-			queue = append(queue, item{
-				depth: q.depth + 1,
-				value: v,
-			})
-		}
-	}
-
-	keys := slices.Collect(maps.Keys(result))
-	slices.SortFunc(keys, func(a, b string) int {
-		return -cmp.Compare(result[a], result[b])
-	})
-	return keys[0]
+func flipHorizontal(s [][]string) {
+	slices.Reverse(s)
 }
 
-func part2(s string) int {
-	m := parse(s)
-	g := make(map[point]string)
-	d := int(math.Sqrt(float64(len(m))))
-	panic("not done")
+func flipVertical(s [][]string) {
+	for _, row := range s {
+		slices.Reverse(row)
+	}
+}
 
-	return 0
+func rotateClockwise(matrix [][]string) {
+	n := len(matrix)
+
+	// 1. Transpose the matrix (swap matrix[i][j] with matrix[j][i])
+	for i := 0; i < n; i++ {
+		for j := i + 1; j < n; j++ {
+			matrix[i][j], matrix[j][i] = matrix[j][i], matrix[i][j]
+		}
+	}
+
+	// 2. Reverse each row
+	for i := 0; i < n; i++ {
+		for left, right := 0, n-1; left < right; left, right = left+1, right-1 {
+			matrix[i][left], matrix[i][right] = matrix[i][right], matrix[i][left]
+		}
+	}
+}
+
+func part2(s string) string {
+	grid := makeGrid(s)
+	one := point{47, 30}
+	two := point{29, 59}
+	three := point{56, 35}
+	for {
+		switch rand.Intn(3) {
+		case 0:
+			flipHorizontal(grid)
+		case 1:
+			flipVertical(grid)
+		case 2:
+			rotateClockwise(grid)
+		}
+		var c1, c2, c3, c4 point
+		for y, row := range grid {
+			if x := slices.Index(row, "1"); x != -1 {
+				c1 = point{x, y}
+			}
+			if x := slices.Index(row, "2"); x != -1 {
+				c2 = point{x, y}
+			}
+			if x := slices.Index(row, "3"); x != -1 {
+				c3 = point{x, y}
+			}
+			if x := slices.Index(row, "2026"); x != -1 {
+				c4 = point{x, y}
+			}
+		}
+		if minusPoint(three, one) == minusPoint(c3, c1) && minusPoint(two, one) == minusPoint(c2, c1) {
+			target := addPoint(c4, minusPoint(one, c1))
+			return fmt.Sprintf("%d,%d", target.x, target.y)
+		}
+	}
+	return ""
+}
+
+func part1(s string) string {
+	grid := makeGrid(s)
+	n := len(grid) / 2
+	return grid[n][n]
+}
+
+func makeGrid(s string) [][]string {
+	conns := parse(s)
+	n := int(math.Sqrt(float64(len(conns))))
+	grid := make([][]string, n)
+	for i := range n {
+		grid[i] = make([]string, n)
+	}
+
+	for node, neighbours := range conns {
+		// corner
+		if len(neighbours) == 2 {
+			// Randomly assign position.
+			r := neighbours[0]
+			d := neighbours[1]
+			grid[0][0] = node
+			grid[0][1] = r
+			grid[1][0] = d
+			break
+		}
+	}
+	// Solve top row.
+	for i := 2; i < n; i++ {
+		if grid[0][i] == "" {
+			for node, neighbors := range conns {
+				if slices.Contains(grid[0], node) {
+					continue
+				}
+				if len(neighbors) <= 3 {
+					ins := intersect(neighbors, []string{grid[0][i-1]})
+					if len(ins) == 1 {
+						grid[0][i] = node
+						break
+					}
+				}
+			}
+		}
+	}
+	// solve left row
+	for i := 2; i < n; i++ {
+		if grid[i][0] == "" {
+			for node, neighbors := range conns {
+				valid := true
+				for y := range n {
+					if grid[y][0] == node {
+						valid = false
+					}
+				}
+				if !valid {
+					continue
+				}
+				if len(neighbors) <= 3 {
+					ins := intersect(neighbors, []string{grid[i-1][0]})
+					if len(ins) == 1 {
+						grid[i][0] = node
+						break
+					}
+				}
+			}
+		}
+	}
+
+	for y := 1; y < n; y++ {
+		for x := 1; x < n; x++ {
+			surroundings := []string{grid[y][x-1], grid[y-1][x]}
+			for node, neigbours := range conns {
+				var valid = true
+				for _, row := range grid {
+					if slices.Contains(row, node) {
+						valid = false
+						break
+					}
+				}
+				if !valid {
+					continue
+				}
+				if len(intersect(surroundings, neigbours)) == 2 {
+					grid[y][x] = node
+					break
+				}
+			}
+		}
+	}
+
+	return grid
 }
 
 func difference(a, b []string) []string {
