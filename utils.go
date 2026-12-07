@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"log"
 	"slices"
 	"strconv"
 	"strings"
@@ -44,6 +45,14 @@ func truncate(s string, max int) string {
 
 type point struct {
 	x, y int
+}
+
+func parsePoint(s string) point {
+	x, y, ok := strings.Cut(s, ",")
+	if !ok {
+		log.Fatalf("invalid point: %s", s)
+	}
+	return point{toInt(x), toInt(y)}
 }
 
 func addPoint(a, b point) point {
