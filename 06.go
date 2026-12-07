@@ -7,7 +7,6 @@ import (
 
 	"math"
 	"slices"
-	"sort"
 	"strings"
 )
 
@@ -37,39 +36,6 @@ func parse(input string) map[string][]string {
 		}
 	}
 	return m
-}
-
-func unique(s []string) []string {
-	sort.Strings(s)
-	return slices.Compact(s)
-}
-
-func flipHorizontal(s [][]string) {
-	slices.Reverse(s)
-}
-
-func flipVertical(s [][]string) {
-	for _, row := range s {
-		slices.Reverse(row)
-	}
-}
-
-func rotateClockwise(matrix [][]string) {
-	n := len(matrix)
-
-	// 1. Transpose the matrix (swap matrix[i][j] with matrix[j][i])
-	for i := 0; i < n; i++ {
-		for j := i + 1; j < n; j++ {
-			matrix[i][j], matrix[j][i] = matrix[j][i], matrix[i][j]
-		}
-	}
-
-	// 2. Reverse each row
-	for i := 0; i < n; i++ {
-		for left, right := 0, n-1; left < right; left, right = left+1, right-1 {
-			matrix[i][left], matrix[i][right] = matrix[i][right], matrix[i][left]
-		}
-	}
 }
 
 func part2(s string) string {
@@ -124,74 +90,38 @@ func makeGrid(s string) [][]string {
 	}
 
 	for node, neighbours := range conns {
-		// corner
+		// Found a corner.
 		if len(neighbours) == 2 {
-			// Randomly assign position.
-			r := neighbours[0]
-			d := neighbours[1]
 			grid[0][0] = node
-			grid[0][1] = r
-			grid[1][0] = d
+			delete(conns, node)
 			break
 		}
 	}
-	// Solve top row.
-	for i := 2; i < n; i++ {
-		if grid[0][i] == "" {
-			for node, neighbors := range conns {
-				if slices.Contains(grid[0], node) {
-					continue
-				}
-				if len(neighbors) <= 3 {
-					ins := intersect(neighbors, []string{grid[0][i-1]})
-					if len(ins) == 1 {
-						grid[0][i] = node
-						break
-					}
+
+	// Solve perimeter.
+	for grid[0][1] == "" {
+		for i := 1; i < n; i++ {
+			for node, neighbours := range conns {
+				// Edges and corners have neighbours <= 3.
+				if len(intersect([]string{grid[0][i-1]}, neighbours)) == 1 && len(neighbours) <= 3 {
+					grid[0][i] = node
+					delete(conns, node)
+					break
 				}
 			}
 		}
-	}
-	// solve left row
-	for i := 2; i < n; i++ {
-		if grid[i][0] == "" {
-			for node, neighbors := range conns {
-				valid := true
-				for y := range n {
-					if grid[y][0] == node {
-						valid = false
-					}
-				}
-				if !valid {
-					continue
-				}
-				if len(neighbors) <= 3 {
-					ins := intersect(neighbors, []string{grid[i-1][0]})
-					if len(ins) == 1 {
-						grid[i][0] = node
-						break
-					}
-				}
-			}
-		}
+		rotateAnticlockwise(grid)
 	}
 
+	// Fill the centers (have len(neighbours) == 4).
 	for y := 1; y < n; y++ {
 		for x := 1; x < n; x++ {
 			surroundings := []string{grid[y][x-1], grid[y-1][x]}
-			for node, neigbours := range conns {
-				var valid = true
-				for _, row := range grid {
-					if slices.Contains(row, node) {
-						valid = false
-						break
-					}
-				}
-				if !valid {
-					continue
-				}
-				if len(intersect(surroundings, neigbours)) == 2 {
+			for node, neighbours := range conns {
+				// Must have at least two intersections.
+				if len(intersect(surroundings, neighbours)) == 2 {
 					grid[y][x] = node
+					delete(conns, node)
 					break
 				}
 			}
@@ -199,27 +129,6 @@ func makeGrid(s string) [][]string {
 	}
 
 	return grid
-}
-
-func difference(a, b []string) []string {
-	var res []string
-	for _, v := range a {
-		if slices.Contains(b, v) {
-			continue
-		}
-		res = append(res, v)
-	}
-	return res
-}
-
-func intersect(a, b []string) []string {
-	var res []string
-	for _, v := range b {
-		if slices.Contains(a, v) {
-			res = append(res, v)
-		}
-	}
-	return res
 }
 
 var a = `7-8
