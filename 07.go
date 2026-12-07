@@ -10,8 +10,8 @@ import (
 var b string
 
 func main() {
-	run(part1, a, "10185,13797")
-	run(part1, b, "17845,13930")
+	//run(part1, a, "10185,13797")
+	//run(part1, b, "17845,13930")
 	run(part2, b)
 }
 
@@ -26,7 +26,6 @@ func part1(s string) string {
 func solve(input, target string) string {
 	input = strings.TrimSpace(input)
 	rows := strings.Split(input, "\n")
-
 	points := make(map[string]point)
 	for len(rows) > 0 {
 		if _, ok := points[target]; ok {
@@ -34,43 +33,32 @@ func solve(input, target string) string {
 		}
 		var head string
 		head, rows = rows[0], rows[1:]
-		a, pos, ok := strings.Cut(head, " is at ")
-		if ok {
-			if _, ok := points[a]; ok {
+		parts := strings.Fields(head)
+		switch len(parts) {
+		case 4:
+			points[parts[0]] = parsePoint(parts[len(parts)-1])
+		case 5: // B is +17,-161 from A
+			a := parts[0]
+			d := parsePoint(parts[2])
+			b := parts[len(parts)-1]
+			aval, aok := points[a]
+			bval, bok := points[b]
+			if aok && bok {
 				continue
 			}
-			points[a] = parsePoint(pos)
-			continue
-		}
-		if strings.Contains(head, "+") || strings.Contains(head, "-") {
-			parts := strings.Fields(head)
-			to := parts[0]
-			dpos := parsePoint(parts[2])
-			from := parts[4]
-			_, fok := points[from]
-			_, tok := points[to]
-			if tok && fok {
+			if aok {
+				points[b] = minusPoint(aval, d)
 				continue
 			}
-			if pos, ok := points[from]; ok {
-				points[to] = addPoint(pos, dpos)
-				continue
-			}
-			if pos, ok := points[to]; ok {
-				dpos.x *= -1
-				dpos.y *= -1
-				points[from] = addPoint(pos, dpos)
+			if bok {
+				points[a] = addPoint(bval, d)
 				continue
 			}
 			rows = append(rows, head)
-			continue
-		}
-		if a, target, ok := strings.Cut(head, " is between "); ok {
-			b, c, ok := strings.Cut(target, " and ")
-			if !ok {
-				panic("invalid between")
-			}
-
+		case 6: // D is between E and B
+			a := parts[0]
+			b := parts[3]
+			c := parts[5]
 			aval, aok := points[a]
 			bval, bok := points[b]
 			cval, cok := points[c]
@@ -90,9 +78,9 @@ func solve(input, target string) string {
 				continue
 			}
 			rows = append(rows, head)
-			continue
+		default:
+			panic("unhandled case")
 		}
-		panic("unhandled case")
 	}
 	shovel := points[target]
 	return fmt.Sprintf("%d,%d", shovel.x, shovel.y)
