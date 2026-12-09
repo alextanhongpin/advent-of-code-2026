@@ -9,6 +9,7 @@ func main() {
 	run(part1, a)
 	run(part1, b)
 	run(part2, a)
+	run(part2, b)
 }
 
 func part1(s string) string {
@@ -28,20 +29,7 @@ func part1(s string) string {
 }
 
 func part2(s string) string {
-	i := 0
-	j := 1
-	seedStr, start, length := parse(s)
-	seed := []rune(seedStr)
-	start += 100000000000000
-
-	for len(seed) < start+length {
-		c := slices.Clone(seed[i : i+j])
-		slices.Reverse(c)
-		seed = append(seed, c...)
-		i++
-		j++
-	}
-	return string(seed[start-1 : start-1+length])
+	return ""
 }
 
 func parse(s string) (seed string, start, length int) {
