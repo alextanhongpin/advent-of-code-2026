@@ -165,6 +165,22 @@ var durations = map[rune]int{
 	'J': 13,
 }
 
+var movements = map[rune]point{
+	'u': point{0, -1},
+	'd': point{0, 1},
+	'l': point{-1, 0},
+	'r': point{1, 0},
+}
+
+var directions = map[rune]string{
+	'|': "ud",
+	'-': "lr",
+	'F': "ld",
+	'7': "rd",
+	'L': "ru",
+	'J': "lu",
+}
+
 func scoreTile(tile rune, p point) int {
 	return durations[tile] * (1 + 1000*p.x + p.y)
 }
