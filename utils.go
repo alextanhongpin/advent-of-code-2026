@@ -199,3 +199,11 @@ func (pq *PriorityQueue[T]) update(item *Item[T], value T, priority int) {
 	item.priority = priority
 	heap.Fix(pq, item.index)
 }
+
+type Range struct {
+	x, y int
+}
+
+func OverlapRange(a, b *Range) bool {
+	return max(a.x, b.x) < min(a.y, b.y)
+}
