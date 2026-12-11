@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	_ "embed"
 	"fmt"
 	"slices"
@@ -21,7 +22,7 @@ func part2(s string) int {
 	rows := strings.Split(s, "\n")
 	ori := slices.Clone(rows)
 	slices.Reverse(rows)
-	var inputs = []int{2026}
+	var inputs = []Range{Range{2026, 2026}}
 	for i, row := range rows {
 		if row == "" {
 			continue
@@ -29,45 +30,128 @@ func part2(s string) int {
 		parts := strings.Fields(row)
 		parts = parts[2:]
 		cond := slices.Contains(parts, "if")
-		next := make([]int, 0, len(inputs))
+		next := make([]Range, 0, len(inputs))
+		lhs := parts[0]
 		op := parts[1]
-		for _, val := range inputs {
-			if eval(row, val) == val && cond {
-				next = append(next, val)
-			}
-			var a int
-			if parts[0] == "acc" {
-				if op == "+" {
-					a = val - toInt(parts[2])
+		for _, rng := range inputs {
+			// If there is a cond, append as it is.
+			if cond {
+				op := parts[5]
+				val := toInt(parts[6])
+				if op == ">" {
+					if rng.y <= val {
+						next = append(next, rng)
+					} else if rng.x > val {
+					} else {
+						next = append(next, Range{rng.x, min(rng.y, val-1)})
+					}
 				} else {
-					a = val + toInt(parts[2])
+					// <
+					if rng.x >= val {
+						next = append(next, rng)
+					} else if rng.y < val {
+					} else {
+						next = append(next, Range{max(rng.x, val+1), rng.y})
+					}
+				}
+			}
+			var a Range
+			// rng = acc + 100 if acc < 100
+			if lhs == "acc" {
+				rhn := toInt(parts[2])
+				if op == "+" {
+					a = Range{
+						x: rng.x - rhn,
+						y: rng.y - rhn,
+					}
+				} else {
+					// rng = acc - 100 if acc < 100
+					a = Range{
+						x: rng.x + rhn,
+						y: rng.y + rhn,
+					}
 				}
 			} else {
+				// rng = 100 + acc if acc < 100
+				lhn := toInt(parts[0])
 				if op == "+" {
-					a = val - toInt(parts[0])
+					a = Range{
+						x: rng.x - lhn,
+						y: rng.y - lhn,
+					}
 				} else {
-					a = toInt(parts[0]) - val
+					// rng = 100 - acc if acc < 100
+					a = Range{
+						x: lhn - rng.x,
+						y: lhn - rng.y,
+					}
 				}
 			}
+			x, y := a.x, a.y
+			a.x = min(x, y)
+			a.y = max(x, y)
 
-			c := slices.Clone(rows[:i+1])
-			slices.Reverse(c)
-			if solve(c, a) == 2026 {
-				if eval(row, a) == val {
-					next = append(next, a)
+			if cond {
+				op := parts[5]
+				val := toInt(parts[6])
+				switch op {
+				case ">":
+					if a.y <= val {
+						continue
+					}
+					if a.x > val {
+						next = append(next, a)
+						continue
+					}
+					next = append(next, Range{x: max(val+1, a.x), y: a.y})
+				case "<":
+					if a.x >= val {
+						continue
+					}
+					if a.y < val {
+						next = append(next, a)
+						continue
+					}
+					next = append(next, Range{x: a.x, y: min(a.y, val-1)})
 				}
+			} else {
+				next = append(next, a)
 			}
 		}
-		inputs = next
-		slices.Sort(inputs)
-		inputs = slices.Compact(inputs)
+		slices.SortFunc(next, func(a, b Range) int {
+			return cmp.Compare(a.x, b.x)
+		})
+
+		inputs = nil
+		for len(next) > 0 {
+			head := next[0]
+			next = next[1:]
+			if len(inputs) == 0 {
+				inputs = append(inputs, head)
+				continue
+			}
+			tail := inputs[len(inputs)-1]
+			if AdjacentRange(head, tail) {
+				inputs[len(inputs)-1] = Range{
+					x: min(tail.x, tail.y, head.x, head.y),
+					y: max(tail.x, tail.y, head.x, head.y),
+				}
+			} else {
+				inputs = append(inputs, head)
+			}
+		}
 		fmt.Println(len(inputs), i)
 	}
 	var count int
-	for _, inp := range inputs {
-		if solve(ori, inp) == 2026 {
-			count++
-		}
+	for j, inp := range inputs {
+		fmt.Println("RANGE", j, inp.x, inp.y)
+		_ = ori
+		count += inp.y - inp.x + 1
+		//for i := inp.x; i <= inp.y; i++ {
+		//if solve(ori, i) == 2026 {
+		//count++
+		//}
+		//}
 	}
 	return count
 }
@@ -80,9 +164,9 @@ func part1(s string) int {
 
 func eval(row string, acc int) int {
 	parts := strings.Fields(row)
-	parts = parts[2:]
+	parts = parts[2:] // Remove "acc ="
 	op := parts[1]
-	cond := len(parts) > 3
+	cond := slices.Contains(parts, "if")
 	if cond {
 		lt := parts[5] == "<"
 		n := toInt(parts[6])
@@ -93,22 +177,20 @@ func eval(row string, acc int) int {
 			return acc
 		}
 	}
-	a := parts[0]
-	b := parts[2]
-	var m, n int
-	if a == "acc" {
-		m = acc
-		n = toInt(b)
-	} else {
-		m = toInt(a)
-		n = acc
+	lhs := parts[0]
+	if lhs == "acc" {
+		rhn := toInt(parts[2])
+		if op == "+" {
+			return acc + rhn
+		}
+
+		return acc - rhn
 	}
+	lhn := toInt(lhs)
 	if op == "+" {
-		acc = m + n
-	} else {
-		acc = m - n
+		return lhn + acc
 	}
-	return acc
+	return lhn - acc
 }
 
 func solve(rows []string, acc int) int {

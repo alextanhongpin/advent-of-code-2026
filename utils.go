@@ -204,6 +204,20 @@ type Range struct {
 	x, y int
 }
 
-func OverlapRange(a, b *Range) bool {
-	return max(a.x, b.x) < min(a.y, b.y)
+func InRange(a Range, v int) bool {
+	return v >= a.x && v <= a.y
+}
+
+func OverlapRange(a, b Range) bool {
+	return max(a.x, b.x) <= min(a.y, b.y)
+}
+
+func AdjacentRange(a, b Range) bool {
+	if !OverlapRange(a, b) {
+		if a.x < b.x {
+			return a.y+1 == b.x
+		}
+		return b.y+1 == a.x
+	}
+	return false
 }
