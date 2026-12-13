@@ -162,6 +162,45 @@ func part1(s string) int {
 	return solve(rows, acc)
 }
 
+func reverse(row string, rng Range) []Range {
+	parts := strings.Fields(row)
+	parts = parts[2:]
+	lhs := parts[0]
+	op := parts[1]
+	rhs := parts[2]
+	cond := parts[3] == "if"
+	var result []Range
+	if cond {
+		op := parts[5]
+		val := toInt(parts[6])
+		if op == ">" {
+			if min(rng.x, rng.y) > val {
+				return []Range{rng}
+			} else if max(rng.x, rng.y) <= val {
+
+			} else {
+				l := Range{rng.x, val}
+				r := Range{val + 1, rng.y}
+				result = append(result, r)
+				rng = l
+			}
+		} else {
+			if min(rng.x, rng.y) > val {
+				return []Range{rng}
+			} else if max(rng.x, rng.y) <= val {
+
+			} else {
+				l := Range{rng.x, val}
+				r := Range{val + 1, rng.y}
+				result = append(result, r)
+				rng = l
+			}
+		}
+	}
+	// acc = acc + -8 if acc > 1554
+
+}
+
 func eval(row string, acc int) int {
 	parts := strings.Fields(row)
 	parts = parts[2:] // Remove "acc ="

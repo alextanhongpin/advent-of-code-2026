@@ -1,3 +1,4 @@
+day = 12
 day ?= $(shell date +%d)
 
 run:
