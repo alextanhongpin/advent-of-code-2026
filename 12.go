@@ -12,9 +12,9 @@ import (
 var b string
 
 func main() {
-	run(part1, a)
+	run(part1, a, 19472200)
 	clear(cache)
-	run(part1, b)
+	run(part1, b, 814758789113324)
 }
 
 func part1(s string) int {
@@ -38,65 +38,55 @@ func expand(recursive, mundane map[rune]map[point]rune, s rune, depth int) map[s
 		cache[key] = possiblePaths(mundane[s])
 		return cache[key]
 	}
-	opposite := map[string]string{
-		"l": "r",
-		"r": "l",
-		"u": "d",
-		"d": "u",
-	}
-	moves := map[string]point{
-		"l": point{-1, 0},
-		"r": point{1, 0},
-		"u": point{0, -1},
-		"d": point{0, 1},
-	}
-	type state struct {
-		start point
-		pos   point
-		steps int
-		dir   string
-		all   string
-	}
+	opposite := map[string]string{"l": "r", "r": "l", "u": "d", "d": "u"}
+	moves := map[string]point{"l": {-1, 0}, "r": {1, 0}, "u": {0, -1}, "d": {0, 1}}
+
 	grid := recursive[s]
 	d := int(math.Sqrt(float64(len(grid))))
-	up, down, left, right := point{d / 2, 0}, point{d / 2, d - 1}, point{0, d / 2}, point{d - 1, d / 2}
-	exits := map[point]rune{
-		up:    'u',
-		down:  'd',
-		left:  'l',
-		right: 'r',
+	doors := map[string]point{
+		"l": {0, d / 2},
+		"r": {d - 1, d / 2},
+		"u": {d / 2, 0},
+		"d": {d / 2, d - 1},
 	}
-	q := []state{
-		{start: left, pos: left, dir: "r", steps: 0},
-		{start: right, pos: right, dir: "l", steps: 0},
-		{start: up, pos: up, dir: "d", steps: 0},
-		{start: down, pos: down, dir: "u", steps: 0},
+
+	type node struct {
+		pos   point
+		entry string
 	}
 
 	res := make(map[string]int)
-	for len(q) > 0 {
-		h := q[0]
-		q = q[1:]
-		deltas := expand(recursive, mundane, grid[h.pos], depth-1)
-		if r, ok := exits[h.pos]; ok && h.pos != h.start {
-			key := opposite[h.dir] + ":" + string(r)
-			steps := h.steps + deltas[key]
-			res[key] = steps
-
-			continue
-		}
-		for shift, steps := range deltas {
-			if string(shift[0]) != opposite[h.dir] {
-				continue
+	for start, door := range doors {
+		first := node{door, start}
+		dist := map[node]int{first: 0}
+		q := []node{first}
+		for len(q) > 0 {
+			h := q[0]
+			q = q[1:]
+			deltas := expand(recursive, mundane, grid[h.pos], depth-1)
+			for end, move := range moves {
+				steps, ok := deltas[h.entry+":"+end]
+				if !ok {
+					continue // this room can't be crossed this way
+				}
+				total := dist[h] + steps
+				next := addPoint(h.pos, move)
+				if _, inside := grid[next]; !inside {
+					// Leaving the block: only count the middle door.
+					if h.pos == doors[end] {
+						k := start + ":" + end
+						if prev, ok := res[k]; !ok || total < prev {
+							res[k] = total
+						}
+					}
+					continue
+				}
+				n := node{next, opposite[end]}
+				if prev, ok := dist[n]; !ok || total < prev {
+					dist[n] = total
+					q = append(q, n) // revisit only when we found a shorter way
+				}
 			}
-			d := string(shift[len(shift)-1])
-			q = append(q, state{
-				start: h.start,
-				pos:   addPoint(h.pos, moves[d]),
-				steps: h.steps + steps,
-				dir:   d,
-				all:   h.all + d,
-			})
 		}
 	}
 
