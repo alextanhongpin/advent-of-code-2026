@@ -2,7 +2,7 @@ day = 12
 day ?= $(shell date +%d)
 
 run:
-	go run $(day).go utils.go
+	go run $(day)/main.go
 
 cp:
 	cp -n template.go $(day).go
