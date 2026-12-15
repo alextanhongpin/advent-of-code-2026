@@ -1,4 +1,4 @@
-day = 09
+day = 07
 day ?= $(shell date +%d)
 
 run:
